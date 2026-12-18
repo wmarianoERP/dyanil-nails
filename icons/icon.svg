@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="D` Yanil Nails">
+  <rect width="512" height="512" fill="#0A0A0A"/>
+  <circle cx="256" cy="256" r="220" fill="#0A0A0A" stroke="#F4C430" stroke-width="14"/>
+  <circle cx="256" cy="256" r="200" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-opacity="0.9"/>
+  <text x="256" y="286" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="168" font-weight="400" fill="#F4C430">DY</text>
+  <text x="256" y="366" text-anchor="middle" font-family="'Segoe UI', system-ui, sans-serif" font-size="34" font-weight="600" letter-spacing="12" fill="#FFFFFF">NAILS</text>
+</svg>

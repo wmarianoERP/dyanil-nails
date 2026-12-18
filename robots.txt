@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /offline.html
+Disallow: /admin.html
+
+Sitemap: https://dyanilnails.netlify.app/sitemap.xml

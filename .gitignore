@@ -1,0 +1,22 @@
+# Variables de entorno y secretos
+.env
+.env.*
+!.env.example
+
+# Plataformas de despliegue (caché local)
+.netlify/
+.vercel/
+
+# Dependencias y logs
+node_modules/
+*.log
+npm-debug.log*
+
+# Archivos temporales de Windows / macOS / Editores
+Thumbs.db
+desktop.ini
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*~
