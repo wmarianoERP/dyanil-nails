@@ -51,7 +51,7 @@
   <meta name="twitter:description" content="Belleza, creatividad y cuidado en cada detalle. Agenda tu cita de uñas en Santo Domingo.">
   <meta name="twitter:image" content="https://dyanil-nails.vercel.app/icons/og-image.jpg">
 
-  <!-- Theme Pre-Init (avoids flash of wrong color mode) -->
+  <!-- Theme Pre-Init + Early PWA Install Prompt Capture -->
   <script>
     (function () {
       try {
@@ -59,6 +59,11 @@
         var theme = saved || 'dark';
         document.documentElement.setAttribute('data-theme', theme);
       } catch (e) {}
+      window.__dyDeferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        window.__dyDeferredPrompt = e;
+      });
     })();
   </script>
 
@@ -959,11 +964,16 @@
         </button>
       </div>
       <div class="modal-body">
+        <div id="install-inapp-warning" class="alert alert-warning" role="note" hidden>
+          <div>
+            <strong>Navegador integrado detectado:</strong> Si abriste este enlace desde WhatsApp, Instagram o Facebook, primero toca el menú (<strong>⋮</strong> o <strong>Compartir</strong>) y elige <strong>"Abrir en Chrome"</strong> o <strong>"Abrir en Safari"</strong> para poder instalar la app.
+          </div>
+        </div>
         <p>Agrega nuestra aplicación web a tu pantalla de inicio para reservar en segundos:</p>
         <div class="install-steps-box">
           <h4>En iPhone / iPad (Safari)</h4>
           <ol>
-            <li>Abre esta página en <strong>Safari</strong>.</li>
+            <li>Abre <strong>dyanil-nails.vercel.app</strong> en <strong>Safari</strong>.</li>
             <li>Toca el botón <strong>Compartir</strong> en la barra inferior.</li>
             <li>Selecciona <strong>"Añadir a pantalla de inicio"</strong>.</li>
             <li>Confirma tocando <strong>"Añadir"</strong>.</li>
@@ -972,8 +982,15 @@
         <div class="install-steps-box">
           <h4>En Android (Chrome)</h4>
           <ol>
-            <li>Toca el botón <strong>App</strong> en la parte superior o el menú de Chrome.</li>
+            <li>Abre la página en <strong>Google Chrome</strong> (no en modo incógnito).</li>
+            <li>Toca el menú <strong>⋮</strong> arriba a la derecha.</li>
             <li>Selecciona <strong>"Instalar aplicación"</strong> o <strong>"Añadir a pantalla de inicio"</strong>.</li>
+          </ol>
+        </div>
+        <div class="install-steps-box">
+          <h4>En computadora (Chrome / Edge)</h4>
+          <ol>
+            <li>Haz clic en el ícono de <strong>Instalar app</strong> en el extremo derecho de la barra de direcciones (o abre el menú <strong>⋮ → Guardar y compartir → Instalar página como aplicación</strong>).</li>
           </ol>
         </div>
       </div>

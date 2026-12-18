@@ -1160,7 +1160,6 @@ function initModals() {
 
   dom.btnOpenPrivacy.addEventListener('click', () => openModal('modal-privacy'));
   dom.btnOpenPrivacyInline.addEventListener('click', () => openModal('modal-privacy'));
-  dom.btnOpenIosGuide.addEventListener('click', () => openModal('modal-ios'));
 }
 
 /* ==========================================================================
@@ -1177,24 +1176,51 @@ function isStandaloneMode() {
   return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
 }
 
+function isInAppBrowser() {
+  const ua = window.navigator.userAgent || '';
+  return /FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|TikTok|Snapchat|; wv\)/i.test(ua);
+}
+
 function initPwaInstall() {
-  if (isStandaloneMode()) return;
+  if (isStandaloneMode()) {
+    dom.btnInstallHeader.hidden = true;
+    dom.installBanner.hidden = true;
+    return;
+  }
 
-  const dismissed = sessionStorage.getItem('dw_install_dismissed') === '1';
+  const dismissed = sessionStorage.getItem('dy_install_dismissed') === '1';
+  const inAppWarning = document.getElementById('install-inapp-warning');
+  if (inAppWarning) {
+    inAppWarning.hidden = !isInAppBrowser();
+  }
 
-  // Android / Chrome / Edge
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    state.deferredPrompt = e;
+  // Mostrar siempre el acceso "App" en el header cuando aún no está instalada
+  dom.btnInstallHeader.hidden = false;
+
+  const activateNativePrompt = (promptEvent) => {
+    state.deferredPrompt = promptEvent;
+    window.__dyDeferredPrompt = null;
     dom.btnInstallHeader.hidden = false;
+    dom.btnInstallBanner.textContent = 'Instalar';
+    dom.installBannerDesc.textContent = 'Accede a tu reserva en un toque desde tu pantalla de inicio.';
     if (!dismissed) {
       dom.installBanner.hidden = false;
     }
+  };
+
+  // Si beforeinstallprompt ya se disparó antes de DOMContentLoaded, recuperarlo de inmediato
+  if (window.__dyDeferredPrompt) {
+    activateNativePrompt(window.__dyDeferredPrompt);
+  }
+
+  // Android / Chrome / Edge (si se dispara después)
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    activateNativePrompt(e);
   });
 
   // iOS Safari (no soporta beforeinstallprompt)
   if (isIosSafari()) {
-    dom.btnInstallHeader.hidden = false;
     dom.installBannerDesc.textContent = 'En iPhone: toca Compartir y selecciona "Añadir a pantalla de inicio".';
     dom.btnInstallBanner.textContent = 'Ver pasos';
     if (!dismissed) {
@@ -1203,13 +1229,19 @@ function initPwaInstall() {
   }
 
   const triggerInstall = async () => {
-    if (state.deferredPrompt) {
-      state.deferredPrompt.prompt();
-      const { outcome } = await state.deferredPrompt.userChoice;
-      state.deferredPrompt = null;
-      if (outcome === 'accepted') {
-        dom.installBanner.hidden = true;
-        dom.btnInstallHeader.hidden = true;
+    const promptToUse = state.deferredPrompt || window.__dyDeferredPrompt;
+    if (promptToUse) {
+      try {
+        promptToUse.prompt();
+        const { outcome } = await promptToUse.userChoice;
+        state.deferredPrompt = null;
+        window.__dyDeferredPrompt = null;
+        if (outcome === 'accepted') {
+          dom.installBanner.hidden = true;
+          dom.btnInstallHeader.hidden = true;
+        }
+      } catch (_) {
+        openModal('modal-ios');
       }
     } else {
       openModal('modal-ios');
@@ -1218,15 +1250,17 @@ function initPwaInstall() {
 
   dom.btnInstallHeader.addEventListener('click', triggerInstall);
   dom.btnInstallBanner.addEventListener('click', triggerInstall);
+  dom.btnOpenIosGuide.addEventListener('click', triggerInstall);
   dom.btnDismissInstall.addEventListener('click', () => {
     dom.installBanner.hidden = true;
-    sessionStorage.setItem('dw_install_dismissed', '1');
+    sessionStorage.setItem('dy_install_dismissed', '1');
   });
 
   window.addEventListener('appinstalled', () => {
     dom.installBanner.hidden = true;
     dom.btnInstallHeader.hidden = true;
     state.deferredPrompt = null;
+    window.__dyDeferredPrompt = null;
     Analytics.track('pwa_instalada');
   });
 }
@@ -1234,7 +1268,7 @@ function initPwaInstall() {
 function initServiceWorker() {
   if (!('serviceWorker' in navigator)) return;
 
-  window.addEventListener('load', async () => {
+  const registerSw = async () => {
     try {
       const reg = await navigator.serviceWorker.register('/sw.js', { scope: '/' });
 
@@ -1268,7 +1302,13 @@ function initServiceWorker() {
     } catch (err) {
       console.warn('[D` Yanil] Error registrando Service Worker:', err);
     }
-  });
+  };
+
+  if (document.readyState === 'complete') {
+    registerSw();
+  } else {
+    window.addEventListener('load', registerSw, { once: true });
+  }
 }
 
 function initConnectivityListeners() {
