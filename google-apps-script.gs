@@ -1,8 +1,8 @@
 /**
- * Google Apps Script — Backend gratuito con Google Sheets + Google Calendar
+ * Google Apps Script — Backend gratuito con Google Sheets + Google Calendar + Correo (Gmail)
  * para D` Yanil Nails (compatible con index.html y admin.html).
  *
- * Cómo configurar de forma segura:
+ * Cómo configurar de forma segura (iniciando sesión con yanilreyes342@gmail.com):
  * 1. Crea una hoja de cálculo en Google Sheets llamada "Citas D Yanil Nails".
  * 2. Abre Extensiones > Apps Script y pega este archivo.
  * 3. Configura tu clave privada de administradora en:
@@ -13,14 +13,21 @@
  *     pero NUNCA dejes el valor por defecto en producción).
  * 4. Haz clic en Implementar > Administrar implementaciones > Editar (o Nueva implementación):
  *    - Tipo: Aplicación web
- *    - Ejecutar como: Yo
+ *    - Ejecutar como: Yo (yanilreyes342@gmail.com)
  *    - Quién tiene acceso: Cualquier persona
- * 5. Copia la URL resultante (/exec) y pégala en sheetsWebAppUrl en config.js,
+ * 5. Acepta los permisos de Google Sheets, Google Calendar y envío de correo (MailApp).
+ * 6. Copia la URL resultante (/exec) y pégala en sheetsWebAppUrl en config.js,
  *    con provider: 'sheets'.
  */
 
+const SALON_NAME = 'D` Yanil Nails';
+const SALON_EMAIL = 'yanilreyes342@gmail.com';
+const SALON_WHATSAPP_DISPLAY = '(829) 619-5823';
+const SALON_WHATSAPP_NUMBER = '18296195823';
+const SITE_URL = 'https://dyanil-nails.vercel.app';
+
 const SHEET_NAME = 'Citas';
-const CALENDAR_ID = 'primary'; // O el ID de un calendario específico de Google Calendar
+const CALENDAR_ID = 'primary'; // Calendario principal de yanilreyes342@gmail.com
 const TIMEZONE = 'America/Santo_Domingo'; // UTC-04:00 (sin horario de verano)
 const RD_UTC_OFFSET = '-04:00';
 const ADMIN_PIN_FALLBACK = 'CAMBIAR_PIN_SEGURO'; // Preferir ScriptProperties -> ADMIN_PIN
@@ -179,6 +186,132 @@ function deleteCalendarEventById(eventId) {
     const ev = cal && cal.getEventById(String(eventId));
     if (ev) ev.deleteEvent();
   } catch (_) {}
+}
+
+function escapeHtmlEmail(value) {
+  return String(value == null ? '' : value)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function isValidEmailAddress(value) {
+  const email = String(value || '').trim();
+  return email.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email);
+}
+
+function sendBookingEmails(booking) {
+  if (typeof MailApp === 'undefined' || !MailApp || typeof MailApp.sendEmail !== 'function') {
+    return;
+  }
+
+  const clientEmail = String(booking.email || '').trim();
+  const hasValidClientEmail = isValidEmailAddress(clientEmail);
+  const changeUrl = `${SITE_URL}/?cita=${encodeURIComponent(booking.code)}`;
+  const waSalonUrl = `https://wa.me/${SALON_WHATSAPP_NUMBER}`;
+  const depositLabel = booking.requiresDeposit ? 'Sí (30% por duración > 1 hora)' : 'No requerido';
+  const sundayLabel = booking.isSunday ? 'Sí (cita especial de domingo)' : 'No';
+
+  // 1. Correo de aviso interno al salón (yanilreyes342@gmail.com)
+  if (isValidEmailAddress(SALON_EMAIL)) {
+    try {
+      const ownerSubject = `Nueva cita agendada: ${booking.serviceName} — ${booking.date} ${booking.timeLabel} (${booking.code})`;
+      const ownerText = [
+        `Nueva cita registrada en ${SALON_NAME}`,
+        '',
+        `Código: ${booking.code}`,
+        `Servicio: ${booking.serviceName} (${booking.duration} min)`,
+        `Fecha: ${booking.date}`,
+        `Hora: ${booking.timeLabel}`,
+        `Clienta: ${booking.name}`,
+        `Teléfono: ${booking.phone}`,
+        `Correo: ${clientEmail || 'No indicado'}`,
+        `Depósito 30%: ${depositLabel}`,
+        `Domingo especial: ${sundayLabel}`,
+        `Notas: ${booking.notes || 'Ninguna'}`,
+        '',
+        `Panel de agenda: ${SITE_URL}/admin.html`
+      ].join('\n');
+
+      const ownerHtml =
+        `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;background:#0A0A0A;color:#FAFAFA;border:1px solid #F4C430;padding:24px;">` +
+        `<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#F4C430;">Nueva cita agendada</p>` +
+        `<h2 style="margin:0 0 18px;font-family:Georgia,serif;font-weight:400;color:#FFFFFF;">${escapeHtmlEmail(SALON_NAME)}</h2>` +
+        `<table style="width:100%;border-collapse:collapse;font-size:14px;color:#FAFAFA;">` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Código</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;font-weight:700;color:#F4C430;">${escapeHtmlEmail(booking.code)}</td></tr>` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Servicio</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;font-weight:600;">${escapeHtmlEmail(booking.serviceName)} (${booking.duration} min)</td></tr>` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Fecha y hora</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;font-weight:600;">${escapeHtmlEmail(booking.date)} · ${escapeHtmlEmail(booking.timeLabel)}</td></tr>` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Clienta</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;">${escapeHtmlEmail(booking.name)}</td></tr>` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Teléfono</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;">${escapeHtmlEmail(booking.phone)}</td></tr>` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Correo</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;">${escapeHtmlEmail(clientEmail || 'No indicado')}</td></tr>` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Depósito 30%</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;">${escapeHtmlEmail(depositLabel)}</td></tr>` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Notas</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;">${escapeHtmlEmail(booking.notes || 'Ninguna')}</td></tr>` +
+        `</table>` +
+        `<p style="margin:20px 0 0;text-align:center;"><a href="${SITE_URL}/admin.html" style="display:inline-block;background:#F4C430;color:#0A0A0A;text-decoration:none;font-weight:700;padding:11px 22px;font-size:13px;letter-spacing:1px;text-transform:uppercase;">Abrir panel de agenda</a></p>` +
+        `</div>`;
+
+      const ownerOpts = {
+        name: SALON_NAME,
+        htmlBody: ownerHtml
+      };
+      if (hasValidClientEmail) {
+        ownerOpts.replyTo = clientEmail;
+      }
+      MailApp.sendEmail(SALON_EMAIL, ownerSubject, ownerText, ownerOpts);
+    } catch (_) {}
+  }
+
+  // 2. Correo de confirmación para la clienta (si indicó correo válido)
+  if (hasValidClientEmail && clientEmail.toLowerCase() !== SALON_EMAIL.toLowerCase()) {
+    try {
+      const clientSubject = `Confirmación de cita en ${SALON_NAME} (${booking.code})`;
+      const clientText = [
+        `Hola, ${booking.name}.`,
+        `Tu cita en ${SALON_NAME} ha sido confirmada.`,
+        '',
+        `Código: ${booking.code}`,
+        `Servicio: ${booking.serviceName} (${booking.duration} min)`,
+        `Fecha: ${booking.date}`,
+        `Hora: ${booking.timeLabel}`,
+        booking.requiresDeposit ? 'Nota: Este servicio requiere depósito del 30% (duración mayor a 1 hora).' : '',
+        booking.isSunday ? 'Nota: Los domingos son citas especiales bajo reserva sujetas a confirmación por WhatsApp.' : '',
+        '',
+        `Modificar o cancelar (mínimo 12 horas antes): ${changeUrl}`,
+        `WhatsApp del estudio: ${SALON_WHATSAPP_DISPLAY} (${waSalonUrl})`,
+        '',
+        '¡Te esperamos!'
+      ].filter(Boolean).join('\n');
+
+      const clientHtml =
+        `<div style="font-family:Segoe UI,Arial,sans-serif;max-width:560px;margin:0 auto;background:#0A0A0A;color:#FAFAFA;border:1px solid #F4C430;padding:24px;">` +
+        `<p style="margin:0 0 6px;font-size:12px;letter-spacing:2px;text-transform:uppercase;color:#F4C430;">Reserva confirmada</p>` +
+        `<h2 style="margin:0 0 12px;font-family:Georgia,serif;font-weight:400;color:#FFFFFF;">${escapeHtmlEmail(SALON_NAME)}</h2>` +
+        `<p style="margin:0 0 18px;color:#C2BDB0;font-size:14px;">Hola, <strong style="color:#FFFFFF;">${escapeHtmlEmail(booking.name)}</strong>. Tu espacio ha quedado reservado con los siguientes detalles:</p>` +
+        `<table style="width:100%;border-collapse:collapse;font-size:14px;color:#FAFAFA;">` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Código</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;font-weight:700;color:#F4C430;">${escapeHtmlEmail(booking.code)}</td></tr>` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Servicio</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;font-weight:600;">${escapeHtmlEmail(booking.serviceName)} (${booking.duration} min)</td></tr>` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Fecha</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;font-weight:600;">${escapeHtmlEmail(booking.date)}</td></tr>` +
+        `<tr><td style="padding:8px 0;border-bottom:1px solid #2A2518;color:#C2BDB0;">Hora</td><td style="padding:8px 0;border-bottom:1px solid #2A2518;text-align:right;font-weight:600;">${escapeHtmlEmail(booking.timeLabel)}</td></tr>` +
+        `</table>` +
+        (booking.requiresDeposit
+          ? `<p style="margin:14px 0 0;padding:10px 12px;background:#241D0B;border:1px solid #8A6914;color:#FDE59B;font-size:13px;"><strong>Depósito del 30%:</strong> Este servicio supera 1 hora de duración y requiere depósito del 30% para garantizar tu horario.</p>`
+          : '') +
+        `<p style="margin:16px 0 0;font-size:13px;color:#C2BDB0;">Tolerancia de 15 minutos · Cancelaciones o cambios con al menos 12 horas de anticipación.</p>` +
+        `<p style="margin:20px 0 0;text-align:center;">` +
+        `<a href="${waSalonUrl}" style="display:inline-block;background:#F4C430;color:#0A0A0A;text-decoration:none;font-weight:700;padding:11px 20px;font-size:13px;letter-spacing:1px;text-transform:uppercase;margin:4px;">WhatsApp ${escapeHtmlEmail(SALON_WHATSAPP_DISPLAY)}</a> ` +
+        `<a href="${changeUrl}" style="display:inline-block;border:1px solid #F4C430;color:#F4C430;text-decoration:none;font-weight:600;padding:10px 18px;font-size:13px;margin:4px;">Modificar o cancelar cita</a>` +
+        `</p>` +
+        `</div>`;
+
+      MailApp.sendEmail(clientEmail, clientSubject, clientText, {
+        name: SALON_NAME,
+        replyTo: SALON_EMAIL,
+        htmlBody: clientHtml
+      });
+    } catch (_) {}
+  }
 }
 
 /**
@@ -340,18 +473,22 @@ function validateAndCreateBooking(sheet, rows, data, isAdminAction) {
   const depositPaid = isAdminAction ? Boolean(data.depositPaid) : false;
   const isSunday = buildDominicanDate(dateStr, 720).getUTCDay() === 0;
 
-  const calendarEventId = createCalendarEventForBooking({
+  const cleanBooking = {
     code: stripFormulaPrefix(code),
     date: dateStr,
     startMin: reqStart,
     duration: reqDuration,
+    timeLabel: stripFormulaPrefix(timeLabel),
     serviceName: stripFormulaPrefix(serviceName),
     name: stripFormulaPrefix(name),
     phone: stripFormulaPrefix(phone),
     email: stripFormulaPrefix(email),
     notes: stripFormulaPrefix(notes),
-    requiresDeposit
-  });
+    requiresDeposit,
+    isSunday
+  };
+
+  const calendarEventId = createCalendarEventForBooking(cleanBooking);
 
   sheet.appendRow([
     code,
@@ -372,7 +509,9 @@ function validateAndCreateBooking(sheet, rows, data, isAdminAction) {
     calendarEventId
   ]);
 
-  return jsonOut({ ok: true, code: stripFormulaPrefix(code) });
+  sendBookingEmails(cleanBooking);
+
+  return jsonOut({ ok: true, code: cleanBooking.code });
 }
 
 function doPost(e) {

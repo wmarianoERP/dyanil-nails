@@ -80,6 +80,7 @@ function loadAppsScriptHarness(configuredPin = 'ClaveFuerte#2026') {
   const calendarEvents = new Map();
   let nextEventId = 1;
   const cacheStore = {};
+  const sentEmails = [];
 
   const sheetMock = {
     getDataRange: () => ({ getValues: () => rows.map((r) => [...r]) }),
@@ -143,6 +144,11 @@ function loadAppsScriptHarness(configuredPin = 'ClaveFuerte#2026') {
     CalendarApp: {
       getCalendarById: () => calMock
     },
+    MailApp: {
+      sendEmail: (to, subject, body, opts) => {
+        sentEmails.push({ to, subject, body, opts });
+      }
+    },
     ContentService: {
       MimeType: { JSON: 'application/json' },
       createTextOutput: (txt) => ({
@@ -159,7 +165,7 @@ function loadAppsScriptHarness(configuredPin = 'ClaveFuerte#2026') {
   vm.runInContext(readProjectFile('google-apps-script.gs'), ctx, { filename: 'google-apps-script.gs' });
 
   const parseOut = (out) => JSON.parse(out.getContent());
-  return { ctx, rows, calendarEvents, cacheStore, parseOut };
+  return { ctx, rows, calendarEvents, cacheStore, sentEmails, parseOut };
 }
 
 test('config.js expone dominio, WhatsApp y catálogo de 14 servicios válidos', () => {
@@ -217,7 +223,7 @@ test('app.js: utilidades de formato, escape HTML y enlaces', () => {
 });
 
 test('google-apps-script.gs: reserva pública endurecida, zona horaria RD y protección PII', () => {
-  const { ctx, rows, calendarEvents, parseOut } = loadAppsScriptHarness();
+  const { ctx, rows, calendarEvents, sentEmails, parseOut } = loadAppsScriptHarness();
 
   // Intento de reserva pública manipulando status y depositPaid + formula injection en nombre
   const createRes = parseOut(ctx.doPost({
@@ -252,6 +258,15 @@ test('google-apps-script.gs: reserva pública endurecida, zona horaria RD y prot
   assert.ok(ev, 'Evento de Calendar creado');
   assert.equal(ev.startDate.toISOString(), '2026-12-21T14:00:00.000Z');
   assert.equal(ev.endDate.toISOString(), '2026-12-21T15:30:00.000Z');
+
+  // Verificar envío de correos al salón (yanilreyes342@gmail.com) y a la clienta
+  assert.equal(sentEmails.length, 2, 'Debe enviar aviso al salón y confirmación a la clienta');
+  assert.equal(sentEmails[0].to, 'yanilreyes342@gmail.com');
+  assert.equal(sentEmails[0].opts.replyTo, 'ana@correo.com');
+  assert.equal(sentEmails[1].to, 'ana@correo.com');
+  assert.equal(sentEmails[1].opts.replyTo, 'yanilreyes342@gmail.com');
+  assert.ok(sentEmails[1].opts.htmlBody.includes('(829) 619-5823'));
+  assert.ok(sentEmails[1].opts.htmlBody.includes('https://dyanil-nails.vercel.app/?cita=DW-A1B2'));
 
   // doGet público no debe exponer PII
   const slotsRes = parseOut(ctx.doGet({ parameter: { date: '2026-12-21' } }));
