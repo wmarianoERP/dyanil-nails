@@ -8,8 +8,8 @@
 (function (global) {
   const DW_CONFIG = {
     salonName: 'D` Yanil Nails',
-    siteUrl: 'https://dyanilnails.netlify.app',
-    siteHost: 'dyanilnails.netlify.app',
+    siteUrl: 'https://dyanil-nails.vercel.app',
+    siteHost: 'dyanil-nails.vercel.app',
     whatsappNumber: '18296195823',
     whatsappDisplay: '(829) 619-5823',
     whatsappInternational: '+1 829-619-5823',
@@ -41,7 +41,7 @@
     // Analítica (completar para activar en producción)
     analytics: {
       ga4MeasurementId: '',  // Ej: 'G-XXXXXXXXXX'
-      plausibleDomain: ''    // Ej: 'dyanilnails.netlify.app'
+      plausibleDomain: ''    // Ej: 'dyanil-nails.vercel.app'
     }
   };
 

@@ -43,14 +43,14 @@ Construida en **HTML, CSS y JavaScript vanilla** (sin frameworks pesados), con e
 ## 2. Configuración centralizada (`config.js`)
 
 Toda la configuración compartida entre `index.html` y `admin.html` vive en **`config.js`**:
-- **Dominio de producción:** `https://dyanilnails.netlify.app`
+- **Dominio de producción:** `https://dyanil-nails.vercel.app`
 - **WhatsApp oficial:** `(829) 619-5823` (`18296195823`)
 - **Catálogo de servicios (`DW_SERVICES`):** 14 servicios con duración exacta (30 a 150 min).
 - **Backend (`DW_CONFIG.backend`):** actualmente configurado con `provider: 'sheets'`.
 - **Analítica (`DW_CONFIG.analytics`):** listo para GA4 y/o Plausible.
 
 ### A. Cambiar a un dominio propio en el futuro
-Si más adelante compras un dominio propio (ej. `https://dyanilnails.com`), actualiza `https://dyanilnails.netlify.app` en:
+Si más adelante compras un dominio propio (ej. `https://dyanilnails.com`), actualiza `https://dyanil-nails.vercel.app` en:
 1. `config.js` (`siteUrl` y `siteHost`).
 2. `index.html` (`canonical`, `og:url`, `og:image`, `twitter:image` y el bloque `application/ld+json`).
 3. `robots.txt` (`Sitemap:`).
@@ -81,7 +81,7 @@ En `config.js`, completa uno o ambos campos en `DW_CONFIG.analytics`:
 ```js
 analytics: {
   ga4MeasurementId: 'G-XXXXXXXXXX',       // Tu ID de medición de GA4
-  plausibleDomain: 'dyanilnails.netlify.app' // O tu dominio en Plausible
+  plausibleDomain: 'dyanil-nails.vercel.app' // O tu dominio en Plausible
 }
 ```
 Eventos configurados automáticamente:

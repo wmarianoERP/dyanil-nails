@@ -3,4 +3,4 @@ Allow: /
 Disallow: /offline.html
 Disallow: /admin.html
 
-Sitemap: https://dyanilnails.netlify.app/sitemap.xml
+Sitemap: https://dyanil-nails.vercel.app/sitemap.xml

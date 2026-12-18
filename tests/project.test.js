@@ -48,7 +48,7 @@ function loadAppContext() {
     clearTimeout,
     requestAnimationFrame: (fn) => fn(),
     navigator: { onLine: true, userAgent: 'node-test', platform: 'Win32', maxTouchPoints: 0 },
-    location: { origin: 'https://dyanilnails.netlify.app', search: '' },
+    location: { origin: 'https://dyanil-nails.vercel.app', search: '' },
     localStorage: { getItem: () => null, setItem: noop, removeItem: noop },
     sessionStorage: { getItem: () => null, setItem: noop, removeItem: noop },
     matchMedia: () => ({ matches: false }),
@@ -165,8 +165,8 @@ function loadAppsScriptHarness(configuredPin = 'ClaveFuerte#2026') {
 test('config.js expone dominio, WhatsApp y catálogo de 14 servicios válidos', () => {
   const ctx = loadAppContext();
   assert.equal(ctx.DW_CONFIG.salonName, 'D` Yanil Nails');
-  assert.equal(ctx.DW_CONFIG.siteUrl, 'https://dyanilnails.netlify.app');
-  assert.equal(ctx.DW_CONFIG.siteHost, 'dyanilnails.netlify.app');
+  assert.equal(ctx.DW_CONFIG.siteUrl, 'https://dyanil-nails.vercel.app');
+  assert.equal(ctx.DW_CONFIG.siteHost, 'dyanil-nails.vercel.app');
   assert.equal(ctx.DW_CONFIG.whatsappNumber, '18296195823');
   assert.equal(ctx.DW_CONFIG.whatsappDisplay, '(829) 619-5823');
   assert.equal(ctx.DW_SERVICES.length, 14);
@@ -213,7 +213,7 @@ test('app.js: utilidades de formato, escape HTML y enlaces', () => {
   assert.equal(ctx.isSundayDate('2026-12-20'), true);
   assert.equal(ctx.isSundayDate('2026-12-21'), false);
   assert.ok(ctx.buildWhatsAppUrl('Hola').startsWith('https://wa.me/18296195823?text='));
-  assert.equal(ctx.buildBookingChangeUrl('DY-4K9P'), 'https://dyanilnails.netlify.app/?cita=DY-4K9P');
+  assert.equal(ctx.buildBookingChangeUrl('DY-4K9P'), 'https://dyanil-nails.vercel.app/?cita=DY-4K9P');
 });
 
 test('google-apps-script.gs: reserva pública endurecida, zona horaria RD y protección PII', () => {
