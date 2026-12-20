@@ -684,6 +684,21 @@ function renderStep2Summary() {
 
 function initCalendarState() {
   const nowDO = getDominicanNow();
+  const isTodaySunday = isSundayDate(nowDO.dateStr);
+  const closeMin = (isTodaySunday ? APP_CONFIG.sundayCloseHour : APP_CONFIG.closeHour) * 60;
+  const minServiceDur = 30;
+  const minAllowedToday = nowDO.minutesOfDay + 30;
+
+  // Si hoy ya pasó el último bloque posible de atención, iniciar en mañana automáticamente
+  if (minAllowedToday + minServiceDur > closeMin) {
+    const tomorrow = parseDateStr(nowDO.dateStr);
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    state.calendarYear = tomorrow.getFullYear();
+    state.calendarMonth = tomorrow.getMonth();
+    state.selectedDate = toDateStr(state.calendarYear, state.calendarMonth, tomorrow.getDate());
+    return;
+  }
+
   state.calendarYear = nowDO.year;
   state.calendarMonth = nowDO.month - 1;
   state.selectedDate = nowDO.dateStr;

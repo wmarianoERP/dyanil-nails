@@ -1,21 +1,23 @@
 /**
- * Google Apps Script — Backend gratuito con Google Sheets + Google Calendar + Correo (Gmail)
+ * Google Apps Script — Backend gratuito con Google Sheets + Google Calendar + Correo + WhatsApp
  * para D` Yanil Nails (compatible con index.html y admin.html).
  *
- * Cómo configurar de forma segura (iniciando sesión con yanilreyes342@gmail.com):
+ * NOTA: Puedes desplegar este script desde TU PROPIA cuenta de Gmail (no necesitas
+ * la contraseña de yanilreyes342@gmail.com). Los correos se enviarán automáticamente
+ * hacia yanilreyes342@gmail.com y a la clienta.
+ *
+ * Cómo configurar de forma segura:
  * 1. Crea una hoja de cálculo en Google Sheets llamada "Citas D Yanil Nails".
  * 2. Abre Extensiones > Apps Script y pega este archivo.
- * 3. Configura tu clave privada de administradora en:
- *    Configuración del proyecto > Propiedades del script > Añadir propiedad:
- *    - Propiedad: ADMIN_PIN
- *    - Valor: una clave fuerte (ej. 8+ caracteres alfanuméricos)
- *    (Opcionalmente puedes cambiar ADMIN_PIN_FALLBACK abajo si no usas Propiedades del script,
- *     pero NUNCA dejes el valor por defecto en producción).
- * 4. Haz clic en Implementar > Administrar implementaciones > Editar (o Nueva implementación):
+ * 3. En Configuración del proyecto > Propiedades del script, añade:
+ *    - ADMIN_PIN (obligatorio): clave fuerte para entrar a /admin.html (ej. 6 a 8+ caracteres).
+ *    - CALLMEBOT_APIKEY (opcional): API key de CallMeBot activada desde WhatsApp (829) 619-5823
+ *      para recibir avisos automáticos por WhatsApp con cada cita agendada.
+ * 4. Haz clic en Implementar > Nueva implementación (o Administrar implementaciones > Editar > Nueva versión):
  *    - Tipo: Aplicación web
- *    - Ejecutar como: Yo (yanilreyes342@gmail.com)
+ *    - Ejecutar como: Yo
  *    - Quién tiene acceso: Cualquier persona
- * 5. Acepta los permisos de Google Sheets, Google Calendar y envío de correo (MailApp).
+ * 5. Acepta los permisos de Google Sheets, Google Calendar, correo (MailApp) y solicitudes externas (UrlFetchApp).
  * 6. Copia la URL resultante (/exec) y pégala en sheetsWebAppUrl en config.js,
  *    con provider: 'sheets'.
  */
@@ -315,6 +317,47 @@ function sendBookingEmails(booking) {
 }
 
 /**
+ * Envío opcional de alerta automática por WhatsApp al número del salón mediante CallMeBot.
+ * Se activa automáticamente al configurar la propiedad del script CALLMEBOT_APIKEY
+ * (obtenida enviando "I allow callmebot to send me messages" al +34 644 71 98 38 desde el 829-619-5823).
+ */
+function sendOwnerWhatsAppCallMeBot(booking) {
+  if (typeof UrlFetchApp === 'undefined' || !UrlFetchApp || typeof UrlFetchApp.fetch !== 'function') {
+    return;
+  }
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const apiKey = String(props.getProperty('CALLMEBOT_APIKEY') || '').trim();
+    if (!apiKey) return;
+
+    const phone = String(props.getProperty('CALLMEBOT_PHONE') || SALON_WHATSAPP_NUMBER).replace(/\D/g, '');
+    if (!phone) return;
+
+    const lines = [
+      `*Nueva cita en ${SALON_NAME}*`,
+      `Código: ${booking.code}`,
+      `Servicio: ${booking.serviceName} (${booking.duration} min)`,
+      `Fecha: ${booking.date}`,
+      `Hora: ${booking.timeLabel}`,
+      `Clienta: ${booking.name}`,
+      `Tel: ${booking.phone}`,
+      booking.email ? `Correo: ${booking.email}` : '',
+      booking.requiresDeposit ? 'Depósito 30%: Sí' : '',
+      booking.isSunday ? 'Modalidad: Cita especial de domingo' : '',
+      booking.notes ? `Notas: ${booking.notes}` : '',
+      `Panel: ${SITE_URL}/admin.html`
+    ].filter(Boolean);
+
+    const endpoint =
+      `https://api.callmebot.com/whatsapp.php?phone=${encodeURIComponent(phone)}` +
+      `&text=${encodeURIComponent(lines.join('\n'))}` +
+      `&apikey=${encodeURIComponent(apiKey)}`;
+
+    UrlFetchApp.fetch(endpoint, { method: 'get', muteHttpExceptions: true });
+  } catch (_) {}
+}
+
+/**
  * GET público: únicamente devuelve horarios ocupados para una fecha (sin PII ni acciones admin).
  */
 function doGet(e) {
@@ -510,6 +553,7 @@ function validateAndCreateBooking(sheet, rows, data, isAdminAction) {
   ]);
 
   sendBookingEmails(cleanBooking);
+  sendOwnerWhatsAppCallMeBot(cleanBooking);
 
   return jsonOut({ ok: true, code: cleanBooking.code });
 }

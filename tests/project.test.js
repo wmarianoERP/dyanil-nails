@@ -71,7 +71,7 @@ function loadAppContext() {
   return ctx;
 }
 
-function loadAppsScriptHarness(configuredPin = 'ClaveFuerte#2026') {
+function loadAppsScriptHarness(configuredPin = 'ClaveFuerte#2026', extraProps = {}) {
   const rows = [[
     'Código', 'Fecha', 'InicioMin', 'DuraciónMin', 'Hora',
     'Servicio', 'Cliente', 'Teléfono', 'Correo', 'Notas',
@@ -81,6 +81,7 @@ function loadAppsScriptHarness(configuredPin = 'ClaveFuerte#2026') {
   let nextEventId = 1;
   const cacheStore = {};
   const sentEmails = [];
+  const fetchedUrls = [];
 
   const sheetMock = {
     getDataRange: () => ({ getValues: () => rows.map((r) => [...r]) }),
@@ -122,7 +123,10 @@ function loadAppsScriptHarness(configuredPin = 'ClaveFuerte#2026') {
     JSON,
     PropertiesService: {
       getScriptProperties: () => ({
-        getProperty: (k) => (k === 'ADMIN_PIN' ? configuredPin : null)
+        getProperty: (k) => {
+          if (k === 'ADMIN_PIN') return configuredPin;
+          return Object.prototype.hasOwnProperty.call(extraProps, k) ? extraProps[k] : null;
+        }
       })
     },
     CacheService: {
@@ -149,6 +153,12 @@ function loadAppsScriptHarness(configuredPin = 'ClaveFuerte#2026') {
         sentEmails.push({ to, subject, body, opts });
       }
     },
+    UrlFetchApp: {
+      fetch: (url, opts) => {
+        fetchedUrls.push({ url, opts });
+        return { getResponseCode: () => 200 };
+      }
+    },
     ContentService: {
       MimeType: { JSON: 'application/json' },
       createTextOutput: (txt) => ({
@@ -165,7 +175,7 @@ function loadAppsScriptHarness(configuredPin = 'ClaveFuerte#2026') {
   vm.runInContext(readProjectFile('google-apps-script.gs'), ctx, { filename: 'google-apps-script.gs' });
 
   const parseOut = (out) => JSON.parse(out.getContent());
-  return { ctx, rows, calendarEvents, cacheStore, sentEmails, parseOut };
+  return { ctx, rows, calendarEvents, cacheStore, sentEmails, fetchedUrls, parseOut };
 }
 
 test('config.js expone dominio, WhatsApp y catálogo de 14 servicios válidos', () => {
@@ -223,7 +233,10 @@ test('app.js: utilidades de formato, escape HTML y enlaces', () => {
 });
 
 test('google-apps-script.gs: reserva pública endurecida, zona horaria RD y protección PII', () => {
-  const { ctx, rows, calendarEvents, sentEmails, parseOut } = loadAppsScriptHarness();
+  const { ctx, rows, calendarEvents, sentEmails, fetchedUrls, parseOut } = loadAppsScriptHarness(
+    'ClaveFuerte#2026',
+    { CALLMEBOT_APIKEY: '123456' }
+  );
 
   // Intento de reserva pública manipulando status y depositPaid + formula injection en nombre
   const createRes = parseOut(ctx.doPost({
@@ -267,6 +280,11 @@ test('google-apps-script.gs: reserva pública endurecida, zona horaria RD y prot
   assert.equal(sentEmails[1].opts.replyTo, 'yanilreyes342@gmail.com');
   assert.ok(sentEmails[1].opts.htmlBody.includes('(829) 619-5823'));
   assert.ok(sentEmails[1].opts.htmlBody.includes('https://dyanil-nails.vercel.app/?cita=DW-A1B2'));
+
+  // Verificar envío automático de WhatsApp vía CallMeBot cuando CALLMEBOT_APIKEY está configurado
+  assert.equal(fetchedUrls.length, 1, 'Debe disparar alerta CallMeBot al WhatsApp del salón');
+  assert.ok(fetchedUrls[0].url.includes('api.callmebot.com/whatsapp.php?phone=18296195823'));
+  assert.ok(fetchedUrls[0].url.includes('apikey=123456'));
 
   // doGet público no debe exponer PII
   const slotsRes = parseOut(ctx.doGet({ parameter: { date: '2026-12-21' } }));
