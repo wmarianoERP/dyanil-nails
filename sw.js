@@ -8,7 +8,7 @@
    - Versionado de caché y limpieza automática de cachés antiguas
    ========================================================================== */
 
-const CACHE_VERSION = 'v3.2.0';
+const CACHE_VERSION = 'v3.2.1';
 const STATIC_CACHE = `dyanil-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `dyanil-runtime-${CACHE_VERSION}`;
 
