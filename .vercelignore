@@ -1,0 +1,7 @@
+# Archivos internos de backend, pruebas y configuración que nunca deben publicarse en producción
+google-apps-script.gs
+supabase-schema.sql
+README.md
+netlify.toml
+tests/
+.gitignore
