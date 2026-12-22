@@ -35,7 +35,7 @@
       supabaseUrl: '',       // Ej: 'https://tuproyecto.supabase.co'
       supabaseAnonKey: '',   // Tu clave pública anon de Supabase
       supabaseTable: 'appointments',
-      sheetsWebAppUrl: 'https://script.google.com/macros/s/AKfycbymAw2EbvOlLgWDGodiY5ZmcOSk1bg3mipuiqaZTGBCZfYqDlINgPYCBqPhjQZyXy_l/exec'
+      sheetsWebAppUrl: 'https://script.google.com/macros/s/AKfycbw_50hi4bJwY0q-CysCh9BQkh1aCKDMPP1m-B8ZUh7wclZJ3h0isFclOReABSxNjPXB/exec'
     },
 
     // Analítica (completar para activar en producción)
